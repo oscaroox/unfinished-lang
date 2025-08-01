@@ -481,7 +481,6 @@ impl TypeChecker {
                 Ok(prop_type)
             }
             Expression::Grouping(expr) => self.synth(&expr.expr, env),
-
             Expression::BinOp(expr) => {
                 let (lhs, rhs) = self.synth_left_and_right(&expr.left, &expr.right, env)?;
 
@@ -663,6 +662,7 @@ impl TypeChecker {
             }
             Expression::ForExpr(_) => todo!(),
             Expression::WhileExpr(_) => todo!(),
+            Expression::ImportExpr(import_expr) => todo!(),
         }
     }
 

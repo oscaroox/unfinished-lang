@@ -150,6 +150,11 @@ pub fn lower_expression(expr: &ast::Expression) -> hir::Expression {
                 })
                 .collect(),
         }),
+        ast::Expression::ImportExpr(e) => hir::Expression::Import(hir::Import {
+            path: e.path.clone(),
+            alias: e.alias.clone(),
+            span: e.span.clone(),
+        }),
         ast::Expression::DataStruct(e) => hir::Expression::DataStruct(hir::DataStruct {
             ident: lower_identifier(e.name.clone()),
             fields: e

@@ -86,6 +86,10 @@ pub trait MutVisitor: Sized {
     fn visit_expr(&mut self, expr: &mut hir::Expression) {
         walk_expr(self, expr);
     }
+
+    fn visit_import(&mut self, e: &mut hir::Import) {
+        walk_import(self, e);
+    }
 }
 
 pub fn walk_expr<V: MutVisitor>(vis: &mut V, expr: &mut hir::Expression) {
@@ -112,12 +116,28 @@ pub fn walk_expr<V: MutVisitor>(vis: &mut V, expr: &mut hir::Expression) {
         hir::Expression::While(e) => vis.visit_loop(e),
         hir::Expression::Break(e) => vis.visit_break(e),
         hir::Expression::Continue(e) => vis.visit_continue(e),
+        hir::Expression::Import(e) => vis.visit_import(e),
     }
 }
 
 pub fn walk_loop<V: MutVisitor>(vis: &mut V, e: &mut hir::While) {
     vis.visit_expr(&mut e.condition);
     vis.visit_expr(&mut e.body);
+}
+
+pub fn walk_import<V: MutVisitor>(vis: &mut V, e: &mut hir::Import) {
+    // Import expressions do not have nested expressions to visit,
+    // but we can visit the path if needed.
+    vis.visit_expr(&mut hir::Expression::Literal(hir::Literal {
+        kind: hir::LiteralKind::String(e.path.clone()),
+        span: e.span.clone(),
+    }));
+    if let Some(alias) = &e.alias {
+        vis.visit_expr(&mut hir::Expression::Literal(hir::Literal {
+            kind: hir::LiteralKind::String(alias.clone()),
+            span: e.span.clone(),
+        }));
+    }
 }
 
 pub fn walk_return<V: MutVisitor>(vis: &mut V, e: &mut hir::Return) {

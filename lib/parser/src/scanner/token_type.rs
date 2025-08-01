@@ -29,6 +29,7 @@ pub enum TokenType {
     Break,
     Continue,
     In,
+    Import,
 
     And,
     Or,
@@ -94,6 +95,7 @@ impl std::fmt::Display for TokenType {
             TokenType::True => write!(f, "true"),
             TokenType::False => write!(f, "false"),
             TokenType::Null => write!(f, "null"),
+            TokenType::Import => write!(f, "import"),
             TokenType::And => write!(f, "&&"),
             TokenType::Or => write!(f, "||"),
             TokenType::Return => write!(f, "return"),

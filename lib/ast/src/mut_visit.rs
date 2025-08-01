@@ -99,6 +99,10 @@ pub trait MutVisitor: Sized {
     fn visit_expr(&mut self, expr: &mut ast::Expression) {
         walk_expr(self, expr);
     }
+
+    fn visit_import(&mut self, e: &mut ast::ImportExpr) {
+        walk_import(self, e);
+    }
 }
 
 pub fn walk_expr<V: MutVisitor>(vis: &mut V, expr: &mut ast::Expression) {
@@ -128,6 +132,7 @@ pub fn walk_expr<V: MutVisitor>(vis: &mut V, expr: &mut ast::Expression) {
         ast::Expression::WhileExpr(e) => vis.visit_while(e),
         ast::Expression::ForExpr(e) => vis.visit_for(e),
         ast::Expression::BreakExpr(e) => vis.visit_break(e),
+        ast::Expression::ImportExpr(e) => vis.visit_import(e),
         ast::Expression::ContinueExpr(e) => vis.visit_continue(e),
     }
 }
@@ -135,6 +140,19 @@ pub fn walk_expr<V: MutVisitor>(vis: &mut V, expr: &mut ast::Expression) {
 pub fn walk_for<V: MutVisitor>(vis: &mut V, e: &mut ast::ForExpr) {
     vis.visit_expr(&mut e.iterator);
     vis.visit_expr(&mut e.body);
+}
+
+pub fn walk_import<V: MutVisitor>(vis: &mut V, e: &mut ast::ImportExpr) {
+    vis.visit_expr(&mut ast::Expression::create_literal(
+        ast::LiteralValue::String(e.path.clone()),
+        e.span.clone(),
+    ));
+    if let Some(alias) = &e.alias {
+        vis.visit_expr(&mut ast::Expression::create_literal(
+            ast::LiteralValue::String(alias.clone()),
+            e.span.clone(),
+        ));
+    }
 }
 
 pub fn walk_while<V: MutVisitor>(vis: &mut V, e: &mut ast::WhileExpr) {

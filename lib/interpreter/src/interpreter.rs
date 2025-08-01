@@ -134,6 +134,9 @@ impl Interpreter {
             Expression::ContinueExpr(_) => Ok(Value::Continue),
             Expression::WhileExpr(_) => todo!(),
             Expression::ForExpr(_) => todo!(),
+            Expression::ImportExpr(expr) => {
+                todo!("Import expressions are not yet supported: {}", expr.path)
+            }
         }
     }
 

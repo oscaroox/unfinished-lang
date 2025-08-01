@@ -143,6 +143,7 @@ impl Scanner {
             "self" => Token::self_token(label),
             "loop" => Token::loop_token(label),
             "while" => Token::while_token(label),
+            "import" => Token::import(label),
             "for" => Token::for_token(label),
             "in" => Token::in_token(label),
             "true" => Token::true_token(label),
@@ -701,7 +702,7 @@ mod tests {
     #[test]
     fn scan_keywords() {
         test_scan(
-            "let fn true false null if else return data self loop for while break continue in",
+            "let fn true false null if else return data self loop for while break continue in import",
             vec![
                 (TokenType::Let, None),
                 (TokenType::Fn, None),
@@ -719,6 +720,7 @@ mod tests {
                 (TokenType::Break, None),
                 (TokenType::Continue, None),
                 (TokenType::In, None),
+                (TokenType::Import, None),
                 (TokenType::EOF, None),
             ],
         );

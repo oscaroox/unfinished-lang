@@ -129,6 +129,13 @@ pub struct Function {
 }
 
 #[derive(Debug, Clone)]
+pub struct Import {
+    pub path: String,
+    pub alias: Option<String>,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone)]
 pub struct Arg(pub Option<Ident>, pub Expression);
 
 #[derive(Debug, Clone)]
@@ -254,4 +261,5 @@ pub enum Expression {
     Break(Break),
     DataStruct(DataStruct),
     While(While),
+    Import(Import),
 }

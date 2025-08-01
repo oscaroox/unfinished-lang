@@ -259,6 +259,13 @@ pub struct LetExpr {
 }
 
 #[derive(Debug, PartialEq, Clone)]
+pub struct ImportExpr {
+    pub path: String,
+    pub alias: Option<String>,
+    pub span: Span,
+}
+
+#[derive(Debug, PartialEq, Clone)]
 pub struct LetRef {
     pub name: Identifier,
     pub scope_distance: Option<usize>,
@@ -390,6 +397,7 @@ pub enum Expression {
     ForExpr(ForExpr),
     BreakExpr(BreakExpr),
     ContinueExpr(ContinueExpr),
+    ImportExpr(ImportExpr),
 }
 
 impl Expression {
@@ -434,6 +442,13 @@ impl Expression {
         }
     }
 
+    pub fn is_import_expr(&self) -> bool {
+        match self {
+            Expression::ImportExpr(_) => true,
+            _ => false,
+        }
+    }
+
     pub fn is_function(&self) -> bool {
         match self {
             Expression::Function(_) => true,
@@ -458,6 +473,10 @@ impl Expression {
             span,
             let_token: let_token_span,
         })
+    }
+
+    pub fn create_import(path: String, alias: Option<String>, span: Span) -> Expression {
+        Expression::ImportExpr(ImportExpr { path, alias, span })
     }
 
     pub fn create_binop(
@@ -729,6 +748,7 @@ impl Expression {
             Expression::GetProperty(s) => s.span.clone(),
             Expression::SetProperty(s) => s.span.clone(),
             Expression::Let(s) => s.span.clone(),
+            Expression::ImportExpr(s) => s.span.clone(),
             Expression::LetRef(s) => s.span.clone(),
             Expression::UnaryOp(s) => s.span.clone(),
             Expression::Grouping(s) => s.span.clone(),
