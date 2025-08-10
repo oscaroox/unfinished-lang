@@ -51,6 +51,7 @@ impl Token {
 
     impl_token!(let_token, Let);
     impl_token!(import, Import);
+    impl_token!(as_token, As);
     impl_token!(fn_token, Fn);
     impl_token!(true_token, True);
     impl_token!(false_token, False);

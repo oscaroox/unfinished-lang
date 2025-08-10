@@ -30,6 +30,7 @@ pub enum TokenType {
     Continue,
     In,
     Import,
+    As,
 
     And,
     Or,
@@ -81,13 +82,11 @@ impl std::fmt::Display for TokenType {
             TokenType::IntConst => write!(f, "INT_CONST"),
             TokenType::FloatConst => write!(f, "FLOAT_CONST"),
             TokenType::StringConst => write!(f, "STRING_CONST"),
-
             TokenType::Int => write!(f, "int"),
             TokenType::Float => write!(f, "float"),
             TokenType::String => write!(f, "string"),
             TokenType::Bool => write!(f, "bool"),
             TokenType::Unit => write!(f, "unit"),
-
             TokenType::Let => write!(f, "let"),
             TokenType::Fn => write!(f, "fn"),
             TokenType::If => write!(f, "if"),
@@ -137,12 +136,12 @@ impl std::fmt::Display for TokenType {
             TokenType::ColonColon => write!(f, "::"),
             TokenType::Dot => write!(f, "."),
             TokenType::Pipe => write!(f, "|"),
-
             TokenType::DoubleQuote => write!(f, "\""),
             TokenType::DollarSign => write!(f, "$"),
             TokenType::Illegal => write!(f, "ILLEGAL"),
             TokenType::EOF => write!(f, "EOF"),
             TokenType::BadToken => write!(f, "BAD_TOKEN"),
+            TokenType::As => write!(f, "as"),
         }
     }
 }
