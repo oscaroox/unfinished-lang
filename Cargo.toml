@@ -1,5 +1,5 @@
 [workspace]
-
+resolver = "2"
 members = [
     "bin/unf",
     "lib/typechecker",
@@ -11,4 +11,5 @@ members = [
     "lib/ast_passes",
     "lib/span_util",
     "lib/type_core",
+    "lib/module_loader",
 ]
