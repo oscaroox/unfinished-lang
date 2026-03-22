@@ -3,6 +3,12 @@ use type_core::Type;
 
 pub type Program = Vec<Expression>;
 
+pub struct Module {
+    pub imports: Vec<ImportStmt>,
+    pub body: Program,
+    pub span: Span,
+}
+
 #[derive(Debug, PartialEq, Clone)]
 pub struct Identifier {
     pub value: String,
@@ -259,9 +265,26 @@ pub struct LetExpr {
 }
 
 #[derive(Debug, PartialEq, Clone)]
-pub struct ImportExpr {
-    pub path: String,
-    pub alias: Option<String>,
+pub enum ImportKind {
+    // The import is a module, and the alias is the name of the module in the current scope
+    // e.g. import "math";
+    // e.g. import "math" as m;
+    Namespace { alias: Option<String> },
+    // The alias is the name of the module in the current scope
+    // e.g. import "module" { foo as bar };
+    Named { items: Vec<ImportItem> },
+}
+
+#[derive(Debug, PartialEq, Clone)]
+pub struct ImportItem {
+    pub remote: String, // The name in the imported module
+    pub local: String,  // The name in the current module
+    pub span: Span,
+}
+#[derive(Debug, PartialEq, Clone)]
+pub struct ImportStmt {
+    pub specifier: String,
+    pub kind: ImportKind,
     pub span: Span,
 }
 
@@ -397,7 +420,7 @@ pub enum Expression {
     ForExpr(ForExpr),
     BreakExpr(BreakExpr),
     ContinueExpr(ContinueExpr),
-    ImportExpr(ImportExpr),
+    ImportExpr(ImportStmt),
 }
 
 impl Expression {
@@ -475,8 +498,12 @@ impl Expression {
         })
     }
 
-    pub fn create_import(path: String, alias: Option<String>, span: Span) -> Expression {
-        Expression::ImportExpr(ImportExpr { path, alias, span })
+    pub fn create_import(path: String, kind: ImportKind, span: Span) -> Expression {
+        Expression::ImportExpr(ImportStmt {
+            specifier: path,
+            kind,
+            span,
+        })
     }
 
     pub fn create_binop(

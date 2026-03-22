@@ -45,14 +45,8 @@ impl Parser {
     }
 
     pub fn parse(&mut self) -> (Program, Vec<ParserError>) {
-        let mut program = Vec::new();
-        while !self.is_end() {
-            match self.expression_statement(true) {
-                Ok(stmt) => program.push(stmt),
-                Err(err) => self.error_and_sync(err),
-            }
-        }
-        (program, self.errors.clone())
+        let (module, errors) = self.parse_module();
+        (module.body, errors.clone())
     }
 
     fn add_error(&mut self, err: ParserError) {
@@ -340,6 +334,105 @@ impl Parser {
             TokenType::Continue => Expression::create_continue(self.prev_token.span.clone()),
             _ => unreachable!(),
         })
+    }
+
+    fn parse_module(&mut self) -> (ast::Module, Vec<ParserError>) {
+        let start = self.curr_token.span.clone();
+
+        let mut imports = Vec::new();
+
+        while self.curr_token.token_type == TokenType::Import {
+            match self.import_statement() {
+                Ok(import) => imports.push(import),
+                Err(err) => {
+                    self.error_and_sync(err);
+                }
+            }
+        }
+
+        let mut body = Vec::new();
+        while !self.is_end() {
+            match self.expression_statement(true) {
+                Ok(stmt) => body.push(stmt),
+                Err(err) => {
+                    self.error_and_sync(err);
+                }
+            }
+        }
+        let end = self.prev_token.span.clone();
+        (
+            ast::Module {
+                imports,
+                body,
+                span: start.extend(end),
+            },
+            self.errors.clone(),
+        )
+    }
+
+    fn import_statement(&mut self) -> Result<ast::ImportStmt, ParserError> {
+        let import_token = self.advance();
+        let string_literal = self.eat(
+            TokenType::StringConst,
+            "Expected string literal after 'import'",
+        )?;
+
+        let kind = if self.curr_token.token_type == TokenType::Identifier
+            || self.curr_token.token_type == TokenType::As
+        {
+            let alias = if self.matches(vec![TokenType::As]) {
+                Some(
+                    self.eat(TokenType::Identifier, "Expected alias after 'as'")?
+                        .value,
+                )
+            } else {
+                Some(
+                    self.eat(TokenType::Identifier, "Expected alias after identifier")?
+                        .value,
+                )
+            };
+            ast::ImportKind::Namespace { alias }
+        } else if self.curr_token.token_type == TokenType::LeftBrace
+            || self.matches(vec![TokenType::As]) && self.check(TokenType::LeftBrace)
+        {
+            if self.curr_token.token_type != TokenType::LeftBrace {
+                self.advance();
+            } // consume '{'
+            self.eat(TokenType::LeftBrace, "Expected '{' after import specifier")?;
+            let items = self.parse_import_items()?;
+            self.eat(TokenType::RightBrace, "Expected '}' after import list")?;
+            ast::ImportKind::Named { items }
+        } else {
+            ast::ImportKind::Namespace { alias: None }
+        };
+        self.eat(TokenType::SemiColon, "Expected ';' after import")?;
+
+        Ok(ast::ImportStmt {
+            specifier: string_literal.value,
+            kind,
+            span: import_token.span.extend(self.prev_token.span.clone()),
+        })
+    }
+
+    fn parse_import_items(&mut self) -> Result<Vec<ast::ImportItem>, ParserError> {
+        let mut items = Vec::new();
+        while !self.check(TokenType::RightBrace) && !self.is_end() {
+            let name_tok = self.eat(TokenType::Identifier, "Expected identifier in import list")?;
+            let (remote, mut local) = (name_tok.value.clone(), name_tok.value.clone());
+            if self.matches(vec![TokenType::As]) {
+                let alias = self.eat(TokenType::Identifier, "Expected identifier after 'as'")?;
+                local = alias.value;
+            }
+            items.push(ast::ImportItem {
+                remote,
+                local,
+                span: name_tok.span,
+            });
+            if !self.matches(vec![TokenType::Comma]) {
+                break;
+            }
+        }
+        Ok(items)
     }
 
     /**
@@ -1128,6 +1221,12 @@ pub mod parser_tests {
         parser.parse()
     }
 
+    fn parse_module(source: &str) -> (ast::Module, Vec<ParserError>) {
+        let scanner = Scanner::new(source.to_string());
+        let mut parser = Parser::new(scanner);
+        parser.parse_module()
+    }
+
     fn parse(source: &str, expected: Program) {
         let (res, err) = run_parser(source);
         if err.len() > 0 {
@@ -1167,6 +1266,22 @@ pub mod parser_tests {
         for (err, expected) in errors.iter().zip(expected_errors) {
             assert_eq!(*err, expected);
         }
+    }
+
+    #[test]
+    fn parse_import() {
+        let (module, errors) = parse_module(
+            r#"
+            import "std";
+            import "std" as std;
+            import "std" { a, b, c };
+            import "std" { a, b as c, d };
+            import "std" as { a, b, c };
+        "#,
+        );
+
+        println!("errors: {:?}", errors);
+        println!("module: {:?}", module.imports);
     }
 
     #[test]

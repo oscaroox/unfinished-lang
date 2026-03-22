@@ -2,7 +2,7 @@ mod parser;
 mod parser_error;
 mod scanner;
 
-#[cfg(feature = "test-utils")]
+// #[cfg(feature = "test-utils")]
 pub mod test_utils;
 
 pub use crate::parser::*;

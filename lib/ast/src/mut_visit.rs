@@ -100,7 +100,7 @@ pub trait MutVisitor: Sized {
         walk_expr(self, expr);
     }
 
-    fn visit_import(&mut self, e: &mut ast::ImportExpr) {
+    fn visit_import(&mut self, e: &mut ast::ImportStmt) {
         walk_import(self, e);
     }
 }
@@ -142,16 +142,34 @@ pub fn walk_for<V: MutVisitor>(vis: &mut V, e: &mut ast::ForExpr) {
     vis.visit_expr(&mut e.body);
 }
 
-pub fn walk_import<V: MutVisitor>(vis: &mut V, e: &mut ast::ImportExpr) {
+pub fn walk_import<V: MutVisitor>(vis: &mut V, e: &mut ast::ImportStmt) {
     vis.visit_expr(&mut ast::Expression::create_literal(
-        ast::LiteralValue::String(e.path.clone()),
+        ast::LiteralValue::String(e.specifier.clone()),
         e.span.clone(),
     ));
-    if let Some(alias) = &e.alias {
-        vis.visit_expr(&mut ast::Expression::create_literal(
-            ast::LiteralValue::String(alias.clone()),
-            e.span.clone(),
-        ));
+
+    match &e.kind {
+        ast::ImportKind::Namespace { alias } => {
+            if let Some(alias) = alias {
+                vis.visit_expr(&mut ast::Expression::create_literal(
+                    ast::LiteralValue::String(alias.clone()),
+                    e.span.clone(),
+                ));
+            }
+        }
+        ast::ImportKind::Named { items } => {
+            // Handle named imports if needed
+            for item in items {
+                vis.visit_expr(&mut ast::Expression::create_literal(
+                    ast::LiteralValue::String(item.remote.clone()),
+                    e.span.clone(),
+                ));
+                vis.visit_expr(&mut ast::Expression::create_literal(
+                    ast::LiteralValue::String(item.local.clone()),
+                    e.span.clone(),
+                ));
+            }
+        }
     }
 }
 

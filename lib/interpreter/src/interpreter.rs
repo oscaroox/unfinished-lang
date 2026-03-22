@@ -135,7 +135,10 @@ impl Interpreter {
             Expression::WhileExpr(_) => todo!(),
             Expression::ForExpr(_) => todo!(),
             Expression::ImportExpr(expr) => {
-                todo!("Import expressions are not yet supported: {}", expr.path)
+                todo!(
+                    "Import expressions are not yet supported: {}",
+                    expr.specifier
+                )
             }
         }
     }
